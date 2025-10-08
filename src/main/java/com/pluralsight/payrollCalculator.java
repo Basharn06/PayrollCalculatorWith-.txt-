@@ -1,43 +1,77 @@
 package com.pluralsight;
 
 import java.io.*;
+import java.util.Scanner;
 
 public class payrollCalculator {
     public static void main(String[] args) {
-        String fileName = "employees.cvs";
+        // user input
+        Scanner sc = new Scanner(System.in);
+
+        // ask input file name
+        System.out.print("Enter input file name: (ex: employees.csv):  ");
+        String inputFile = sc.nextLine();
+
+        // ask output file name
+        System.out.print("Enter output file name (ex: payroll-sept-2023.json): ");
+        String outputFile = sc.nextLine();
+
+        // check if JSON
+        boolean isJson = outputFile.endsWith(".json");
 
         try {
-            // Load the file
-            FileReader fileReader = new FileReader(fileName);
-            BufferedReader bufReader = new BufferedReader(fileReader);
+            // read file
+            BufferedReader reader = new BufferedReader(new FileReader(inputFile));
 
+            // write file
+            BufferedWriter writer = new BufferedWriter(new FileWriter(outputFile));
+
+            // write start if JSON
+            if (isJson) writer.write("[\n");
+            else writer.write("id|name|gross pay\n");
+
+            // read each line
             String line;
+            boolean first = true; // for JSON commas
+            while ((line = reader.readLine()) != null) {
 
-            //Read each line until the end of the file
-            while ((line = bufReader.readLine()) != null) {
+                // split parts
+                String[] parts = line.split("\\|");
 
-                // Split line into parts using '|' as the delimiter
-                String[] part = line.split("\\|");
+                // get data
+                int id = Integer.parseInt(parts[0]);
+                String name = parts[1];
+                double hours = Double.parseDouble(parts[2]);
+                double rate = Double.parseDouble(parts[3]);
 
-                //Copy values into variables and convert data types
-                int id = Integer.parseInt(part[0]);
-                String name = part[1];
-                double hoursWorked = Double.parseDouble(part[2]);
-                double payRate = Double.parseDouble(part[3]);
+                // calculate gross pay
+                double grossPay = hours * rate;
 
-                // Create a new Employee object
-                Employee emp = new Employee(id, name, hoursWorked, payRate);
-
-                // Display employee information
-                System.out.printf("ID: %-5d Name: %-20s Gross Pay: $%.2f%n",
-                        emp.getEmployeeId(), emp.getName(), emp.getGrossPay());
+                // write JSON format
+                if (isJson) {
+                    if (!first) writer.write(",\n");
+                    writer.write("  { \"id\": " + id + ", \"name\": \"" + name + "\", \"grossPay\": " + grossPay + " }");
+                    first = false;
+                }
+                // write CSV format
+                else {
+                    writer.write(id + "|" + name + "|" + grossPay + "\n");
+                }
             }
 
-            // Close the file
-            bufReader.close();
+            // write end if JSON
+            if (isJson) writer.write("\n]");
 
-        } catch (IOException e) { // Catch error if needed
-            System.out.println("Error reading the file: " + e.getMessage());
+            // close files
+            reader.close();
+            writer.close();
+
+            // done message
+            System.out.println("Payroll saved to " + outputFile);
+
+        } catch (IOException e) {
+            // error message
+            System.out.println("Error: " + e.getMessage());
         }
     }
 }
